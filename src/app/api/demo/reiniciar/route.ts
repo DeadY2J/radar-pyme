@@ -8,5 +8,5 @@ export async function POST(req: Request) {
   if (!modoDemo()) return Response.json({ error: "No disponible." }, { status: 404 });
   if (!limitar(`reiniciar:${ipDe(req)}`, 10, 60_000)) return Response.json({ error: "Demasiadas peticiones, espera un momento." }, { status: 429 });
   almacen.reiniciar();
-  return Response.json({ contactos: estadoContactos() });
+  return Response.json({ contactos: await estadoContactos() });
 }

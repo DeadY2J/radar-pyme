@@ -1,5 +1,5 @@
 /** Lo que la interfaz necesita de cada prospecto, listo para serializar. */
-import { almacen as almacenGlobal, type Almacen } from "./almacen";
+import { almacen as almacenGlobal, type Almacen, type EstadoContacto } from "./almacen";
 import { ciudades, limites, sectores } from "./config";
 import { negocioDemoPorId } from "./fuentes/demo";
 import { detallesDePlace } from "./fuentes/places";
@@ -20,19 +20,25 @@ export function urlDemo(origen: string, id: string): string {
   return `${origen}/demo/${encodeURIComponent(id)}`;
 }
 
-export function aVista(p: Prospecto, origen: string, almacen: Almacen = almacenGlobal): VistaProspecto {
+export function aVista(p: Prospecto, origen: string, estado: EstadoContacto): VistaProspecto {
   const url = urlDemo(origen, p.id);
   return {
     ...p,
     urlDemo: url,
     mensaje: crearMensaje(p, url, { demo: p.negocio.fuente === "demo" }),
-    contactadoEl: almacen.contactadoEl(p.id),
-    bloqueado: almacen.bloqueado(p),
+    contactadoEl: estado.contactadoEl,
+    bloqueado: estado.bloqueado,
   };
 }
 
-export function estadoContactos(ahora: Date = new Date(), almacen: Almacen = almacenGlobal) {
-  return { hoy: almacen.contactosDelDia(ahora), tope: limites.maxContactosPorDia };
+/** Vistas de varios prospectos con su estado de contacto (leído de una vez del registro). */
+export async function aVistas(ps: Prospecto[], origen: string, almacen: Almacen = almacenGlobal): Promise<VistaProspecto[]> {
+  const estados = await almacen.estados(ps);
+  return ps.map((p) => aVista(p, origen, estados.get(p.id) ?? { contactadoEl: null, bloqueado: false }));
+}
+
+export async function estadoContactos(ahora: Date = new Date(), almacen: Almacen = almacenGlobal) {
+  return { hoy: await almacen.contactosDelDia(ahora), tope: limites.maxContactosPorDia };
 }
 
 /**

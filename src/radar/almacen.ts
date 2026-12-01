@@ -1,35 +1,54 @@
 /**
- * Almacén en memoria (como en Recepción 24/7). Para producción se sustituye por
- * Supabase manteniendo esta misma interfaz.
- *
- * Reglas de contacto (la garantía de "nunca envíos masivos"):
- *  - un negocio se marca como contactado una sola vez;
- *  - hay un tope diario de contactos (config.limites.maxContactosPorDia);
- *  - quien pide no recibir más mensajes entra en la lista de "no contactar" por teléfono.
+ * Almacén de Radar Pyme.
+ *  - Prospectos: caché en memoria. No hace falta persistirlos: los ficticios se reconstruyen desde su id
+ *    y los reales desde su id firmado (ver vista.ts → prospectoPorId).
+ *  - Contactos y lista de no contactar: en un RegistroContactos. En modo real con SUPABASE_URL y
+ *    SUPABASE_SECRET_KEY se guardan en Supabase (sobreviven a reinicios y se comparten entre instancias);
+ *    si no, en memoria (modo demo y tests).
+ * Las reglas de contacto viven en contactos.ts (decidirContacto).
  */
 import { limites } from "./config";
+import { decidirContacto, diaUTC, RegistroEnMemoria, telefonoValido, type RegistroContactos, type ResultadoContacto } from "./contactos";
+import { placesActivo } from "./fuentes/places";
+import { configSupabase, RegistroSupabase } from "./supabase";
 import type { Prospecto } from "./tipos";
+
+export type { ResultadoContacto } from "./contactos";
 
 const MAX_PROSPECTOS = 2000;
 
-export type ResultadoContacto =
-  | { ok: true; fecha: string; restantesHoy: number }
-  | { ok: false; motivo: "no-existe" | "sin-telefono" | "ya-contactado" | "no-contactar" | "tope-diario" };
+export type EstadoContacto = { contactadoEl: string | null; bloqueado: boolean };
 
-const digitos = (t: string | null) => (t ?? "").replace(/\D/g, "");
-const diaDe = (fecha: Date) => fecha.toISOString().slice(0, 10);
+let supabaseCache: { clave: string; registro: RegistroSupabase } | null = null;
+
+/** Supabase solo en modo real y con sus variables; si no, null (se usa la memoria). */
+export function registroSupabaseActivo(): RegistroSupabase | null {
+  if (!placesActivo()) return null;
+  const config = configSupabase();
+  if (!config) return null;
+  const clave = `${config.url}|${config.clave}`;
+  if (supabaseCache?.clave !== clave) supabaseCache = { clave, registro: new RegistroSupabase(config) };
+  return supabaseCache.registro;
+}
 
 export class Almacen {
   private prospectos = new Map<string, Prospecto>();
   private porNegocio = new Map<string, string>();
-  private contactos = new Map<string, string>(); // prospectoId → fecha ISO
-  private noContactar = new Set<string>(); // dígitos del teléfono
+  private readonly memoria = new RegistroEnMemoria();
 
-  constructor(private readonly topeDiario: number = limites.maxContactosPorDia) {}
+  /** Sin registro fijo, elige en cada llamada: Supabase si está configurado, si no la memoria. */
+  constructor(
+    private readonly topeDiario: number = limites.maxContactosPorDia,
+    private readonly registroFijo?: RegistroContactos,
+  ) {}
+
+  private get registro(): RegistroContactos {
+    return this.registroFijo ?? registroSupabaseActivo() ?? this.memoria;
+  }
 
   /**
    * Guarda o actualiza. Un mismo negocio conserva su id (y su enlace de demo).
-   * Los negocios reales reciben un UUID aleatorio; los ficticios del modo demo usan
+   * Los negocios reales reciben su id firmado (o un UUID aleatorio); los ficticios del modo demo usan
    * su propio id, así la demo se puede reconstruir aunque el servidor se reinicie.
    */
   guardar(p: Omit<Prospecto, "id">, idFirmado?: string | null): Prospecto {
@@ -51,51 +70,60 @@ export class Almacen {
     return this.prospectos.get(id);
   }
 
-  contactadoEl(id: string): string | null {
-    return this.contactos.get(id) ?? null;
+  /** Estado de contacto de varios prospectos con dos consultas, no una por negocio. */
+  async estados(ps: Prospecto[]): Promise<Map<string, EstadoContacto>> {
+    const telefonos = [...new Set(ps.map((p) => telefonoValido(p.negocio.telefono)).filter((t): t is string => t !== null))];
+    const [contactos, bloqueados] = await Promise.all([this.registro.contactos(telefonos), this.registro.bloqueados(telefonos)]);
+    const fechaPorTelefono = new Map(contactos.map((c) => [c.telefono, c.fecha]));
+    return new Map(
+      ps.map((p) => {
+        const t = telefonoValido(p.negocio.telefono);
+        return [p.id, { contactadoEl: t ? (fechaPorTelefono.get(t) ?? null) : null, bloqueado: t ? bloqueados.has(t) : false }];
+      }),
+    );
   }
 
-  bloqueado(p: Prospecto): boolean {
-    return this.noContactar.has(digitos(p.negocio.telefono));
+  async contactosDelDia(ahora: Date): Promise<number> {
+    const { desde, hasta } = diaUTC(ahora);
+    return this.registro.contactosEntre(desde, hasta);
   }
 
-  contactosDelDia(ahora: Date): number {
-    const hoy = diaDe(ahora);
-    let n = 0;
-    for (const f of this.contactos.values()) if (f.slice(0, 10) === hoy) n++;
-    return n;
-  }
-
-  registrarContacto(id: string, ahora: Date = new Date()): ResultadoContacto {
+  async registrarContacto(id: string, ahora: Date = new Date()): Promise<ResultadoContacto> {
     const p = this.prospectos.get(id);
     if (!p) return { ok: false, motivo: "no-existe" };
-    if (digitos(p.negocio.telefono).length < 8) return { ok: false, motivo: "sin-telefono" };
-    if (this.bloqueado(p)) return { ok: false, motivo: "no-contactar" };
-    // Un mismo teléfono (cadenas con varias fichas) cuenta como un solo contacto.
-    for (const [otroId] of this.contactos) {
-      const otro = this.prospectos.get(otroId);
-      if (otroId === id || (otro && digitos(otro.negocio.telefono) === digitos(p.negocio.telefono))) return { ok: false, motivo: "ya-contactado" };
-    }
-    const hechos = this.contactosDelDia(ahora);
-    if (hechos >= this.topeDiario) return { ok: false, motivo: "tope-diario" };
+    const telefono = telefonoValido(p.negocio.telefono);
+    const registro = this.registro;
+    const [bloqueados, contactos, hechosHoy] = telefono
+      ? await Promise.all([registro.bloqueados([telefono]), registro.contactos([telefono]), this.contactosDelDia(ahora)])
+      : [new Set<string>(), [], 0];
+    const decision = decidirContacto({
+      telefono,
+      bloqueado: telefono !== null && bloqueados.has(telefono),
+      yaContactado: contactos.length > 0,
+      hechosHoy,
+      tope: this.topeDiario,
+    });
+    if (!decision.ok) return decision;
     const fecha = ahora.toISOString();
-    this.contactos.set(id, fecha);
-    return { ok: true, fecha, restantesHoy: this.topeDiario - hechos - 1 };
+    // Si otra instancia lo registró entre la lectura y la escritura, manda el registro.
+    const r = await registro.insertarContacto({ telefono: telefono!, negocioId: p.negocio.id, nombre: p.negocio.nombre.slice(0, 200), fecha });
+    if (r === "duplicado") return { ok: false, motivo: "ya-contactado" };
+    return { ok: true, fecha, restantesHoy: decision.restantesHoy };
   }
 
-  marcarNoContactar(id: string): boolean {
+  async marcarNoContactar(id: string, ahora: Date = new Date()): Promise<boolean> {
     const p = this.prospectos.get(id);
-    const t = digitos(p?.negocio.telefono ?? null);
-    if (!p || t.length < 8) return false;
-    this.noContactar.add(t);
+    const telefono = telefonoValido(p?.negocio.telefono);
+    if (!p || !telefono) return false;
+    await this.registro.bloquear(telefono, ahora.toISOString());
     return true;
   }
 
+  /** Vacía la caché y el registro en memoria. Nunca borra nada de Supabase. */
   reiniciar() {
     this.prospectos.clear();
     this.porNegocio.clear();
-    this.contactos.clear();
-    this.noContactar.clear();
+    this.memoria.vaciar();
   }
 }
 
