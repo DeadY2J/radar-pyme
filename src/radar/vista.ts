@@ -2,7 +2,9 @@
 import { almacen as almacenGlobal, type Almacen } from "./almacen";
 import { ciudades, limites, sectores } from "./config";
 import { negocioDemoPorId } from "./fuentes/demo";
-import { modoDemo } from "./busqueda";
+import { detallesDePlace } from "./fuentes/places";
+import { ciudadPorId, modoDemo, sectorPorId } from "./busqueda";
+import { leerIdFirmado } from "./enlace";
 import { crearMensaje, type MensajeWhatsApp } from "./mensaje";
 import { puntuar } from "./puntuacion";
 import type { Prospecto } from "./tipos";
@@ -33,11 +35,31 @@ export function estadoContactos(ahora: Date = new Date(), almacen: Almacen = alm
   return { hoy: almacen.contactosDelDia(ahora), tope: limites.maxContactosPorDia };
 }
 
-/** Busca un prospecto en el almacén; en modo demo, si no está, lo reconstruye. */
-export function prospectoPorId(id: string, almacen: Almacen = almacenGlobal): Prospecto | undefined {
+/**
+ * Busca un prospecto en el almacén. Si no está (reinicio u otra instancia de Vercel):
+ *  - en modo demo, reconstruye el negocio ficticio a partir de su id;
+ *  - en modo real, si el id está firmado, vuelve a leer el negocio en Google Places.
+ */
+export async function prospectoPorId(
+  id: string,
+  almacen: Almacen = almacenGlobal,
+  deps: { detalles?: typeof detallesDePlace } = {},
+): Promise<Prospecto | undefined> {
   const guardado = almacen.obtener(id);
   if (guardado) return guardado;
-  if (!modoDemo()) return undefined;
-  const negocio = negocioDemoPorId(id, sectores, ciudades);
-  return negocio ? almacen.guardar({ negocio, puntuacion: puntuar(negocio) }) : undefined;
+  if (modoDemo()) {
+    const negocio = negocioDemoPorId(id, sectores, ciudades);
+    return negocio ? almacen.guardar({ negocio, puntuacion: puntuar(negocio) }) : undefined;
+  }
+  const firmado = leerIdFirmado(id);
+  if (!firmado) return undefined;
+  const sector = sectorPorId(firmado.sectorId);
+  const ciudad = ciudadPorId(firmado.ciudadId);
+  if (!sector || !ciudad) return undefined;
+  try {
+    const negocio = await (deps.detalles ?? detallesDePlace)(firmado.placeId, sector, ciudad);
+    return negocio ? almacen.guardar({ negocio, puntuacion: puntuar(negocio) }, id) : undefined;
+  } catch {
+    return undefined;
+  }
 }

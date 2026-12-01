@@ -6,6 +6,7 @@ import { almacen as almacenGlobal, type Almacen } from "./almacen";
 import { ciudades, limites, sectores, type Ciudad, type Sector } from "./config";
 import { negociosDemo } from "./fuentes/demo";
 import { buscarEnPlaces, placesActivo } from "./fuentes/places";
+import { firmarId } from "./enlace";
 import { ordenar, puntuar } from "./puntuacion";
 import type { Negocio, Prospecto } from "./tipos";
 
@@ -37,5 +38,7 @@ export async function buscar(
   const fuente = deps.fuente ?? (modoDemo() ? fuenteDemo : fuenteGoogle);
   const almacen = deps.almacen ?? almacenGlobal;
   const negocios = await fuente(sector, ciudad, limites.maxResultados);
-  return ordenar(negocios.map((negocio) => almacen.guardar({ negocio, puntuacion: puntuar(negocio) })));
+  // Los negocios reales llevan un id firmado: su demo se reconstruye en cualquier instancia.
+  const idDe = (n: Negocio) => (n.fuente === "google" ? firmarId(sector.id, ciudad.id, n.id.replace(/^google-/, "")) : null);
+  return ordenar(negocios.map((negocio) => almacen.guardar({ negocio, puntuacion: puntuar(negocio) }, idDe(negocio))));
 }

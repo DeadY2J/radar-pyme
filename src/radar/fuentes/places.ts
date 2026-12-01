@@ -131,3 +131,40 @@ export async function buscarEnPlaces(
     .filter((n): n is Negocio => n !== null)
     .slice(0, maxResultados);
 }
+
+export const urlDetalles = (placeId: string) => `https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}`;
+/** Los mismos campos que en la búsqueda, sin el prefijo "places.". */
+export const CAMPOS_DETALLE = CAMPOS.replaceAll("places.", "");
+
+/**
+ * Place Details (New): vuelve a leer un negocio por su place id. Lo usa la demo de
+ * un negocio real, que así no depende de la memoria del servidor. La respuesta se
+ * cachea un día en la caché de datos de Next (compartida entre instancias en Vercel),
+ * así que abrir el enlace varias veces no multiplica el coste.
+ */
+export async function detallesDePlace(
+  placeId: string,
+  sector: Sector,
+  ciudad: Ciudad,
+  opciones: { clave?: string; fetch?: typeof fetch } = {},
+): Promise<Negocio | null> {
+  const clave = opciones.clave ?? process.env.GOOGLE_PLACES_API_KEY?.trim();
+  if (!clave) throw new ErrorFuente("Falta GOOGLE_PLACES_API_KEY");
+  const f = opciones.fetch ?? fetch;
+  const url = `${urlDetalles(placeId)}?languageCode=es&regionCode=${ciudad.pais}`;
+  let res: Response;
+  try {
+    res = await f(url, {
+      headers: { "X-Goog-Api-Key": clave, "X-Goog-FieldMask": CAMPOS_DETALLE },
+      signal: AbortSignal.timeout(10_000),
+      next: { revalidate: 86_400 },
+    } as RequestInit);
+  } catch {
+    throw new ErrorFuente("No se pudo conectar con Google Places");
+  }
+  if (res.status === 404) return null;
+  if (!res.ok) throw new ErrorFuente(`Google Places respondió con un error (${res.status})`, res.status);
+  const p = (await res.json().catch(() => null)) as PlaceApi | null;
+  if (!p) throw new ErrorFuente("Google Places devolvió una respuesta inválida");
+  return aNegocio(p, sector, ciudad);
+}

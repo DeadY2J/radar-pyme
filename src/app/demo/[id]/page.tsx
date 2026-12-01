@@ -8,13 +8,13 @@ export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ id: string }> };
 
-function demoDe(id: string) {
-  const p = id.length <= 200 ? prospectoPorId(decodeURIComponent(id)) : undefined;
+async function demoDe(id: string) {
+  const p = id.length <= 400 ? await prospectoPorId(decodeURIComponent(id)) : undefined;
   return p ? crearDemo(p) : null;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const d = demoDe((await params).id);
+  const d = await demoDe((await params).id);
   return {
     title: d ? `Propuesta para ${d.negocio.nombre}` : "Demo no encontrada",
     robots: { index: false, follow: false },
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function Demo({ params }: Props) {
-  const d = demoDe((await params).id);
+  const d = await demoDe((await params).id);
   if (!d) notFound();
 
   return (
