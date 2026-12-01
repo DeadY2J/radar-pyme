@@ -9,8 +9,10 @@ Revisión del 27/11/2026.
 - Reglas en `src/radar/contactos.ts` (`decidirContacto`, puro), registro en Supabase en `src/radar/supabase.ts`,
   tablas y RLS en `docs/supabase.sql`. Un contacto por teléfono lo garantiza la clave primaria.
 - Si Supabase no responde, «Marcar como enviado» devuelve un error y no registra nada.
-- Comprobado: typecheck, 84 tests, build. Probado contra una imitación de PostgREST, **no contra un Supabase real**:
-  falta crear el proyecto, ejecutar el SQL, poner las variables en Vercel y hacer un contacto de prueba.
+- Comprobado: typecheck, 84 tests, build y, en producción (1/12/2026), contra el Supabase real: la búsqueda lee las
+  tablas y un contacto de prueba queda guardado en `radar_contactos` y sigue marcado tras recargar.
+- Los proyectos nuevos de Supabase no dan permisos a `service_role` sobre tablas nuevas: sin los `grant` de
+  `docs/supabase.sql` la API devuelve 403.
 
 ## Test de humo (28/11/2026, PR de prioridad 4)
 - `npm run test:humo` (Playwright): compila, arranca en modo demo y comprueba búsqueda, puntos del radar, ficha, demo por
@@ -54,7 +56,6 @@ Revisión del 27/11/2026.
 
 ## Pendiente
 - Probar una búsqueda real con `GOOGLE_PLACES_API_KEY` y definir `RADAR_TOKEN` (el modo real queda cerrado sin él).
-- Crear el proyecto de Supabase y poner sus variables en Vercel (el código ya está).
 - Generador del presupuesto en PDF que consuma `EntradaPresupuesto`.
 - Límite de peticiones compartido antes de producción (ver AUDITORIA.md). No desplegado.
 
