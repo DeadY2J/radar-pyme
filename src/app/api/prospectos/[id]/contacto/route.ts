@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { almacen } from "@/radar/almacen";
 import { comprobarAcceso, ipDe, limitar, origenPublico } from "@/radar/seguridad";
-import { aVista, estadoContactos, prospectoPorId } from "@/radar/vista";
+import { ErrorRegistro } from "@/radar/supabase";
+import { aVistas, estadoContactos, prospectoPorId } from "@/radar/vista";
 
 const Entrada = z.object({ accion: z.enum(["enviado", "no-contactar"]) });
 
@@ -23,11 +24,18 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const p = await prospectoPorId(id);
   if (!p) return Response.json({ error: textos["no-existe"] }, { status: 404 });
 
-  if (datos.data.accion === "no-contactar") {
-    if (!almacen.marcarNoContactar(p.id)) return Response.json({ error: textos["sin-telefono"] }, { status: 409 });
-  } else {
-    const r = almacen.registrarContacto(p.id);
-    if (!r.ok) return Response.json({ error: textos[r.motivo] }, { status: 409 });
+  try {
+    if (datos.data.accion === "no-contactar") {
+      if (!(await almacen.marcarNoContactar(p.id))) return Response.json({ error: textos["sin-telefono"] }, { status: 409 });
+    } else {
+      const r = await almacen.registrarContacto(p.id);
+      if (!r.ok) return Response.json({ error: textos[r.motivo] }, { status: 409 });
+    }
+    const [[prospecto], contactos] = await Promise.all([aVistas([p], origenPublico(req)), estadoContactos()]);
+    return Response.json({ prospecto, contactos });
+  } catch (e) {
+    // Sin poder leer o guardar el registro no se da nada por enviado (mejor parar que contactar dos veces).
+    const error = e instanceof ErrorRegistro ? e.message : "No se pudo guardar el contacto.";
+    return Response.json({ error }, { status: 503 });
   }
-  return Response.json({ prospecto: aVista(p, origenPublico(req)), contactos: estadoContactos() });
 }

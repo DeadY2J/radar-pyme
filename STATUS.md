@@ -2,6 +2,16 @@
 
 Revisión del 27/11/2026.
 
+## Contactos y bajas en Supabase (1/12/2026)
+- En modo real (con `GOOGLE_PLACES_API_KEY`) y con `SUPABASE_URL` + `SUPABASE_SECRET_KEY`, los contactos hechos y la lista
+  de no contactar se guardan en Supabase: sobreviven a reinicios y se comparten entre instancias de Vercel, así que el
+  tope diario y las bajas ya son fiables. Sin esas variables (modo demo, tests) todo sigue en memoria.
+- Reglas en `src/radar/contactos.ts` (`decidirContacto`, puro), registro en Supabase en `src/radar/supabase.ts`,
+  tablas y RLS en `docs/supabase.sql`. Un contacto por teléfono lo garantiza la clave primaria.
+- Si Supabase no responde, «Marcar como enviado» devuelve un error y no registra nada.
+- Comprobado: typecheck, 84 tests, build. Probado contra una imitación de PostgREST, **no contra un Supabase real**:
+  falta crear el proyecto, ejecutar el SQL, poner las variables en Vercel y hacer un contacto de prueba.
+
 ## Test de humo (28/11/2026, PR de prioridad 4)
 - `npm run test:humo` (Playwright): compila, arranca en modo demo y comprueba búsqueda, puntos del radar, ficha, demo por
   negocio y modo presentación, sin errores de consola. 3 tests en verde. No va en la CI (necesita navegador instalado):
@@ -44,7 +54,7 @@ Revisión del 27/11/2026.
 
 ## Pendiente
 - Probar una búsqueda real con `GOOGLE_PLACES_API_KEY` y definir `RADAR_TOKEN` (el modo real queda cerrado sin él).
-- Supabase para contactos y lista de no contactar (hoy en memoria).
+- Crear el proyecto de Supabase y poner sus variables en Vercel (el código ya está).
 - Generador del presupuesto en PDF que consuma `EntradaPresupuesto`.
 - Límite de peticiones compartido antes de producción (ver AUDITORIA.md). No desplegado.
 

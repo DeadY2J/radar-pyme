@@ -34,6 +34,8 @@ Copia `.env.example` a `.env.local`:
 
 - `GOOGLE_PLACES_API_KEY`: clave de Google Cloud restringida a **Places API (New)**. Se usa solo en el servidor.
 - `RADAR_TOKEN`: obligatoria con la clave de Google (16+ caracteres). La interfaz la pide antes de buscar. Sin ella, la API se niega.
+- `SUPABASE_URL` y `SUPABASE_SECRET_KEY` (opcionales, solo modo real): guardan los contactos y la lista de no contactar en
+  Supabase. Tablas en `docs/supabase.sql`. Sin ellas, se guardan en memoria y se pierden al reiniciar.
 - `RADAR_URL_PUBLICA`: dominio para los enlaces de las demos (por ejemplo, el de Vercel).
 - `RADAR_REMITENTE_NOMBRE`: tu nombre en los mensajes.
 
@@ -47,7 +49,9 @@ src/radar/
   config.ts              lo único que se toca: sectores, ciudades, pesos, límites, firma
   puntuacion.ts          motor de puntuación 0-100, puro y explicable
   fuentes/               demo (determinista) y Google Places API (New)
-  almacen.ts             en memoria: un contacto por negocio, tope diario, no contactar
+  contactos.ts           reglas de contacto: un contacto por teléfono, tope diario, no contactar
+  almacen.ts             caché de prospectos + registro de contactos (Supabase o memoria)
+  supabase.ts            registro de contactos en Supabase (solo servidor)
   demo-personalizada.ts  la demo de cada negocio
   mensaje.ts             el mensaje de WhatsApp uno a uno
   presupuesto.ts         EntradaPresupuesto: la salida hacia el presupuesto en PDF

@@ -52,36 +52,36 @@ describe("contacto uno a uno (nunca masivo)", () => {
   const ahora = new Date("2026-11-27T15:00:00Z");
   const guardar = (tel: string | null, id: string) => almacen.guardar({ negocio: { ...negociosDemo(fisio, ba)[0], id, telefono: tel }, puntuacion: puntuar({ ...negociosDemo(fisio, ba)[0], telefono: tel }) });
 
-  it("un negocio solo se puede marcar como contactado una vez", () => {
+  it("un negocio solo se puede marcar como contactado una vez", async () => {
     const p = guardar("+54 9 11 5555 0001", "a");
-    expect(almacen.registrarContacto(p.id, ahora)).toMatchObject({ ok: true, restantesHoy: 1 });
-    expect(almacen.registrarContacto(p.id, ahora)).toEqual({ ok: false, motivo: "ya-contactado" });
+    expect(await almacen.registrarContacto(p.id, ahora)).toMatchObject({ ok: true, restantesHoy: 1 });
+    expect(await almacen.registrarContacto(p.id, ahora)).toEqual({ ok: false, motivo: "ya-contactado" });
   });
 
-  it("dos fichas con el mismo teléfono cuentan como el mismo contacto", () => {
+  it("dos fichas con el mismo teléfono cuentan como el mismo contacto", async () => {
     const a = guardar("+54 9 11 5555 0001", "a");
     const b = guardar("+54 9 11 5555-0001", "b");
-    almacen.registrarContacto(a.id, ahora);
-    expect(almacen.registrarContacto(b.id, ahora)).toEqual({ ok: false, motivo: "ya-contactado" });
+    await almacen.registrarContacto(a.id, ahora);
+    expect(await almacen.registrarContacto(b.id, ahora)).toEqual({ ok: false, motivo: "ya-contactado" });
   });
 
-  it("respeta el tope diario y se reinicia al día siguiente", () => {
+  it("respeta el tope diario y se reinicia al día siguiente", async () => {
     const ids = ["1", "2", "3"].map((i) => guardar(`+54 9 11 5555 000${i}`, i).id);
-    expect(almacen.registrarContacto(ids[0], ahora).ok).toBe(true);
-    expect(almacen.registrarContacto(ids[1], ahora).ok).toBe(true);
-    expect(almacen.registrarContacto(ids[2], ahora)).toEqual({ ok: false, motivo: "tope-diario" });
-    expect(almacen.registrarContacto(ids[2], new Date("2026-11-28T15:00:00Z")).ok).toBe(true);
+    expect((await almacen.registrarContacto(ids[0], ahora)).ok).toBe(true);
+    expect((await almacen.registrarContacto(ids[1], ahora)).ok).toBe(true);
+    expect(await almacen.registrarContacto(ids[2], ahora)).toEqual({ ok: false, motivo: "tope-diario" });
+    expect((await almacen.registrarContacto(ids[2], new Date("2026-11-28T15:00:00Z"))).ok).toBe(true);
   });
 
-  it("quien pide no recibir mensajes queda bloqueado", () => {
+  it("quien pide no recibir mensajes queda bloqueado", async () => {
     const p = guardar("+54 9 11 5555 0009", "z");
-    expect(almacen.marcarNoContactar(p.id)).toBe(true);
-    expect(almacen.registrarContacto(p.id, ahora)).toEqual({ ok: false, motivo: "no-contactar" });
+    expect(await almacen.marcarNoContactar(p.id)).toBe(true);
+    expect(await almacen.registrarContacto(p.id, ahora)).toEqual({ ok: false, motivo: "no-contactar" });
   });
 
-  it("sin teléfono o con id inexistente no se registra nada", () => {
-    expect(almacen.registrarContacto(guardar(null, "n").id, ahora)).toEqual({ ok: false, motivo: "sin-telefono" });
-    expect(almacen.registrarContacto("no-existe", ahora)).toEqual({ ok: false, motivo: "no-existe" });
+  it("sin teléfono o con id inexistente no se registra nada", async () => {
+    expect(await almacen.registrarContacto(guardar(null, "n").id, ahora)).toEqual({ ok: false, motivo: "sin-telefono" });
+    expect(await almacen.registrarContacto("no-existe", ahora)).toEqual({ ok: false, motivo: "no-existe" });
   });
 });
 
