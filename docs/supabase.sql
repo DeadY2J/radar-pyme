@@ -22,3 +22,6 @@ create table if not exists public.radar_no_contactar (
 alter table public.radar_contactos enable row level security;
 alter table public.radar_no_contactar enable row level security;
 revoke all on public.radar_contactos, public.radar_no_contactar from anon, authenticated;
+-- Los proyectos nuevos de Supabase no dan permisos automáticos al rol del servidor: sin esto, 403.
+grant usage on schema public to service_role;
+grant select, insert on public.radar_contactos, public.radar_no_contactar to service_role;
