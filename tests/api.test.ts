@@ -74,8 +74,8 @@ describe("API en modo demo", () => {
   it("una demo ficticia se reconstruye aunque el almacén se haya vaciado (reinicio del servidor)", async () => {
     const { prospectos } = await (await buscar(pedir({ sector: "estetica", ciudad: "ciudad-de-mexico" }))).json();
     almacen.reiniciar();
-    expect(prospectoPorId(prospectos[0].id)?.negocio.nombre).toBe(prospectos[0].negocio.nombre);
-    expect(prospectoPorId("demo-estetica-ciudad-de-mexico-inventado")).toBeUndefined();
+    expect((await prospectoPorId(prospectos[0].id))?.negocio.nombre).toBe(prospectos[0].negocio.nombre);
+    expect(await prospectoPorId("demo-estetica-ciudad-de-mexico-inventado")).toBeUndefined();
   });
 });
 
@@ -96,7 +96,7 @@ describe("API con Google Places activado", () => {
 
   it("no reconstruye demos ficticias fuera del modo demo", async () => {
     process.env.GOOGLE_PLACES_API_KEY = "clave";
-    expect(prospectoPorId("demo-gimnasio-lima-loquesea")).toBeUndefined();
+    expect(await prospectoPorId("demo-gimnasio-lima-loquesea")).toBeUndefined();
   });
 });
 

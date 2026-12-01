@@ -32,9 +32,9 @@ export class Almacen {
    * Los negocios reales reciben un UUID aleatorio; los ficticios del modo demo usan
    * su propio id, así la demo se puede reconstruir aunque el servidor se reinicie.
    */
-  guardar(p: Omit<Prospecto, "id">): Prospecto {
+  guardar(p: Omit<Prospecto, "id">, idFirmado?: string | null): Prospecto {
     const existente = this.porNegocio.get(p.negocio.id);
-    const id = existente ?? (p.negocio.fuente === "demo" ? p.negocio.id : crypto.randomUUID());
+    const id = existente ?? (p.negocio.fuente === "demo" ? p.negocio.id : (idFirmado ?? crypto.randomUUID()));
     const prospecto: Prospecto = { ...p, id };
     this.prospectos.set(id, prospecto);
     this.porNegocio.set(p.negocio.id, id);

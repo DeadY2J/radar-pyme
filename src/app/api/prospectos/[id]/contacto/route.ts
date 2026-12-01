@@ -20,7 +20,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params;
   const datos = Entrada.safeParse(await req.json().catch(() => null));
   if (!datos.success || id.length > 200) return Response.json({ error: "Petición inválida." }, { status: 400 });
-  const p = prospectoPorId(id);
+  const p = await prospectoPorId(id);
   if (!p) return Response.json({ error: textos["no-existe"] }, { status: 404 });
 
   if (datos.data.accion === "no-contactar") {

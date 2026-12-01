@@ -8,7 +8,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const acceso = comprobarAcceso(req);
   if (!acceso.ok) return Response.json({ error: acceso.error }, { status: acceso.estado });
   const { id } = await params;
-  const p = id.length <= 200 ? prospectoPorId(id) : undefined;
+  const p = id.length <= 200 ? await prospectoPorId(id) : undefined;
   if (!p) return Response.json({ error: "No encontrado." }, { status: 404 });
   const entrada = aEntradaPresupuesto(p, urlDemo(origenPublico(req), p.id));
   return new Response(JSON.stringify(entrada, null, 2), {
