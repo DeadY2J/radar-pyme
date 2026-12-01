@@ -52,7 +52,7 @@ Comprobado sin hallazgos:
 ## Pendiente antes de usarlo con negocios reales
 
 1. Probar con una `GOOGLE_PLACES_API_KEY` real (restringida a Places API New) y revisar el coste por búsqueda.
-2. ~~Persistir contactos y la lista de no contactar (Supabase).~~ Hecho el 1/12/2026 (S12); falta crear el proyecto de Supabase y poner sus variables en Vercel.
+2. ~~Persistir contactos y la lista de no contactar (Supabase).~~ Hecho el 1/12/2026 (S12) y verificado en producción contra Supabase real.
 3. Revisar la normativa de protección de datos del país de destino antes de escribir.
 
 ## Revisión del 28/11/2026 (fase 4 completa)
