@@ -36,3 +36,33 @@ Si no hay respuesta en 7 días, como mucho un recordatorio breve; después, nada
 | 20-35 s | **Ver la demo**: su página con su nombre, servicios, horarios y su asistente por WhatsApp | «Y para cada negocio prepara una demo con su nombre, sus servicios y sus horarios.» |
 | 35-50 s | Volver al mensaje, que menciona su punto débil y enlaza a su demo; **Abrir en WhatsApp** y **Marcar como enviado** | «El mensaje se escribe solo, pero lo envía una persona, uno a uno, con un tope diario.» |
 | 50-60 s | **Descargar datos para el presupuesto** | «Y el siguiente paso ya está listo: el presupuesto. Radar Pyme, de la Fábrica.» |
+
+## Piloto de 7 días
+
+Oferta de cierre para quien respondió y vio la demo: probarlo una semana con su negocio real antes de decidir.
+Se ofrece en la segunda conversación, nunca en el primer mensaje.
+
+**Reglas comunes**
+- Día 0 (30 minutos con el dueño): se acuerdan **una sola cosa que medir**, cómo está hoy y **qué cifra decide si
+  sigue**. Se apunta antes de empezar; si no hay datos de partida, se dice y se mide desde cero.
+- Mensajes a clientes del negocio: siempre uno a uno, revisados y enviados a mano por una persona.
+- Día 7 (20 minutos): se miran los números juntos. Si se alcanzó la cifra, se pasa al presupuesto en PDF (fase 5).
+  Si no, se termina sin compromiso: se entregan sus datos exportados y se borran de la demo.
+- Límite de preparación por parte de Jorge: [HORAS_MAX_PILOTO] h. Precio del piloto: [PRECIO_PILOTO]
+  (gratis o descontado del presupuesto si sigue).
+
+**Qué se prueba**: la agencia usa Radar Pyme con **un sector y una ciudad** que elija, con su firma en los mensajes.
+
+| Qué se mide | Cifra que decide (ejemplo, se ajusta el día 0) |
+|---|---|
+| Negocios contactados uno a uno (respetando el tope diario) | 30 a 50 en la semana |
+| Respuestas | 10 % o más |
+| Reuniones o llamadas conseguidas | 2 o más |
+
+Texto para ofrecerlo:
+
+> Si te parece, lo probamos 7 días con el sector y la ciudad que elijas: el radar te prepara la lista, la demo de cada
+> negocio y el mensaje, y tú envías a mano los que quieras. Al final de la semana contamos respuestas y reuniones, y decides.
+
+**Antes de ofrecerlo (interno)**: tope de búsquedas de Google Places para el piloto (coste acotado), una clave de
+acceso propia para la agencia y su lista de «no contactar» separada de la de Jorge.
