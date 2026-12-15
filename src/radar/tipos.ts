@@ -55,6 +55,17 @@ export type Puntuacion = {
   motivos: Motivo[];
 };
 
+/** Una acción que sube la nota de presencia digital, con los puntos que suma. */
+export type Mejora = { id: CriterioId; accion: string; sube: number };
+
+/**
+ * Presencia digital del negocio (0-100, más alto = mejor) hoy y la que tendría con las
+ * mejoras que la Fábrica puede hacer. Solo cuenta lo que se sabe; si se sabe poco, "sin datos".
+ */
+export type Presencia =
+  | { sinDatos: true; criteriosSinDatos: string[] }
+  | { sinDatos: false; actual: number; potencial: number; mejoras: Mejora[]; criteriosSinDatos: string[] };
+
 export type Prospecto = {
   /** Id aleatorio e impredecible: es el que va en el enlace de la demo. */
   id: string;

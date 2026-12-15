@@ -6,12 +6,13 @@ import { detallesDePlace } from "./fuentes/places";
 import { ciudadPorId, modoDemo, sectorPorId } from "./busqueda";
 import { leerIdFirmado } from "./enlace";
 import { crearMensaje, type MensajeWhatsApp } from "./mensaje";
-import { puntuar } from "./puntuacion";
-import type { Prospecto } from "./tipos";
+import { presencia, puntuar } from "./puntuacion";
+import type { Presencia, Prospecto } from "./tipos";
 
 export type VistaProspecto = Prospecto & {
   urlDemo: string;
   mensaje: MensajeWhatsApp;
+  presencia: Presencia;
   contactadoEl: string | null;
   bloqueado: boolean;
 };
@@ -26,6 +27,7 @@ export function aVista(p: Prospecto, origen: string, estado: EstadoContacto): Vi
     ...p,
     urlDemo: url,
     mensaje: crearMensaje(p, url, { demo: p.negocio.fuente === "demo" }),
+    presencia: presencia(p.puntuacion),
     contactadoEl: estado.contactadoEl,
     bloqueado: estado.bloqueado,
   };

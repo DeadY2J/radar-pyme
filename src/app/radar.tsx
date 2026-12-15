@@ -424,6 +424,42 @@ function Sonar(props: {
   );
 }
 
+/** Nota de presencia digital hoy y con las mejoras de la Fábrica. Sin datos suficientes, lo dice. */
+function NotaPresencia({ p }: { p: VistaProspecto }) {
+  const nota = p.presencia;
+  return (
+    <section aria-labelledby="titulo-presencia" className="rounded-md border border-calle p-4">
+      <h3 id="titulo-presencia" className="instrumento text-lg">Presencia digital</h3>
+      {nota.sinDatos ? (
+        <p className="mt-2 text-sm text-niebla">Sin datos suficientes para dar una nota.</p>
+      ) : (
+        <>
+          <p className="mt-2 flex items-baseline gap-3">
+            <span className="instrumento text-3xl font-semibold">{nota.actual}</span>
+            <span aria-hidden className="text-niebla">→</span>
+            <span className="instrumento text-3xl font-semibold text-ambar-vivo">{nota.potencial}</span>
+            <span className="sr-only">Hoy {nota.actual} de 100; con las mejoras, {nota.potencial} de 100.</span>
+            <span aria-hidden className="text-sm text-niebla">de 100, hoy y con las mejoras</span>
+          </p>
+          {nota.mejoras.length > 0 && (
+            <ul className="mt-3 space-y-1 text-sm">
+              {nota.mejoras.map((m) => (
+                <li key={m.id} className="flex justify-between gap-3">
+                  <span>{m.accion}</span>
+                  <span className="instrumento text-niebla">+{m.sube}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+      {nota.criteriosSinDatos.length > 0 && (
+        <p className="mt-2 text-xs text-niebla">No cuenta lo que no se sabe: {nota.criteriosSinDatos.join(", ").toLowerCase()}.</p>
+      )}
+    </section>
+  );
+}
+
 function Ficha(props: {
   p: VistaProspecto;
   modoDemo: boolean;
@@ -464,6 +500,8 @@ function Ficha(props: {
           <dd>{n.valoracion !== null ? <><span className="instrumento">{n.valoracion.toFixed(1)}</span> de 5 ({n.totalResenas})</> : "Sin datos"}</dd>
         </div>
       </dl>
+
+      <NotaPresencia p={p} />
 
       <section id="foco-motivos" aria-labelledby="titulo-motivos" className={props.foco === "motivos" ? "foco-guion" : ""}>
         <h3 id="titulo-motivos" className="instrumento text-lg">Por qué es una oportunidad</h3>

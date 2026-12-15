@@ -131,6 +131,13 @@ describe("mensaje de WhatsApp", () => {
     expect(m.texto).toContain("no vuelvo a escribirte");
   });
 
+  it("da la nota de presencia actual y potencial solo cuando hay datos y hay mejora", () => {
+    const conMejora = crearMensaje(prospecto({ web: null }), url, { demo: false });
+    expect(conMejora.texto).toMatch(/tu presencia digital está en \d+ de 100 y podría llegar a \d+\./);
+    const sinDatos = crearMensaje(prospecto({ web: "https://propia.example", reservasEnLinea: null, resenasSinResponder: null, valoracion: null }), url, { demo: false });
+    expect(sinDatos.texto).not.toContain("presencia digital");
+  });
+
   it("abre el chat con el número del negocio solo fuera del modo demo", () => {
     const p = prospecto({ telefono: "+54 9 11 5555-0001" });
     expect(crearMensaje(p, url, { demo: false }).enlace).toMatch(/^https:\/\/wa\.me\/5491155550001\?text=/);
