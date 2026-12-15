@@ -3,7 +3,7 @@
  * prospección: sectores, ciudades, pesos de la puntuación, límites y firma.
  * El motor (puntuación, demo, mensaje) lee todo de aquí y no tiene datos propios.
  */
-import type { DiaSemana, Franja } from "./tipos";
+import type { CriterioId, DiaSemana, Franja } from "./tipos";
 
 export type ProductoId = "recepcion-24-7" | "gymos" | "mesa" | "presupuestin";
 
@@ -258,6 +258,25 @@ export const umbrales = {
   oportunidadAlta: 60,
   oportunidadMedia: 35,
 } as const;
+
+/**
+ * Acciones que la Fábrica puede hacer por el negocio, una por criterio. Son las que suben
+ * su nota de presencia digital de la actual a la potencial. La valoración no aparece:
+ * depende del servicio del negocio y no se promete.
+ */
+export const mejoras: Partial<Record<CriterioId, string>> = {
+  sinWeb: "Página propia con su nombre y sus servicios",
+  soloRedSocial: "Página propia, además de las redes sociales",
+  sinReservas: "Reservas en línea a cualquier hora",
+  resenasSinResponder: "Responder todas las reseñas",
+  pocasResenas: "Pedir una reseña después de cada visita",
+};
+
+/**
+ * Para dar una nota de presencia hacen falta datos de al menos estos puntos (de 100).
+ * Si faltan más, la nota es "sin datos": nunca se inventa.
+ */
+export const presenciaMinimaEvaluable = 50;
 
 export const limites = {
   /** Resultados por búsqueda (Places cobra por petición; máximo de la API: 20). */

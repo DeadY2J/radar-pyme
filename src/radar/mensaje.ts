@@ -4,7 +4,7 @@
  * El envío lo hace siempre una persona, abriendo el enlace wa.me en su teléfono.
  */
 import { nombreRemitente, productos, remitente, sectores } from "./config";
-import { motivoPrincipal } from "./puntuacion";
+import { motivoPrincipal, presencia } from "./puntuacion";
 import type { Motivo, Prospecto } from "./tipos";
 
 export type MensajeWhatsApp = {
@@ -40,9 +40,16 @@ export function crearMensaje(p: Prospecto, urlDemo: string, opciones: { demo: bo
   if (!sector) throw new Error(`Sector desconocido: ${p.negocio.sector}`);
   const producto = productos[sector.producto];
 
+  const nota = presencia(p.puntuacion);
+  const cifras =
+    !nota.sinDatos && nota.potencial > nota.actual
+      ? `Según lo que se ve en tu ficha, tu presencia digital está en ${nota.actual} de 100 y podría llegar a ${nota.potencial}.`
+      : null;
+
   const texto = [
     `Hola, ¿hablo con ${p.negocio.nombre}? Soy ${nombreRemitente()} y ${remitente.oficio} ${sector.plural}.`,
     observacion(motivoPrincipal(p.puntuacion), p),
+    ...(cifras ? [cifras] : []),
     `Preparé una demo con el nombre de ${p.negocio.nombre}, tus servicios y tus horarios: ${urlDemo}`,
     `Muestra cómo funcionaría ${producto.nombre}: ${producto.promesa}.`,
     "¿Te parece si te lo muestro en 10 minutos esta semana? Si no te interesa, me dices y no vuelvo a escribirte.",

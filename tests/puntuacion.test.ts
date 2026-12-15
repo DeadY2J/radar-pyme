@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { pesos, sectores } from "@/radar/config";
 import { buscarModismos, esNeutro } from "@/radar/neutro";
-import { esPlataformaReservas, esRedSocial, hostDe, motivoPrincipal, ordenar, puntuar, tieneReservasEnLinea } from "@/radar/puntuacion";
+import { esPlataformaReservas, esRedSocial, hostDe, motivoPrincipal, ordenar, presencia, puntuar, tieneReservasEnLinea } from "@/radar/puntuacion";
 import type { Negocio, Prospecto } from "@/radar/tipos";
 
 const base: Negocio = {
@@ -113,5 +113,53 @@ describe("español neutro", () => {
       for (const linea of s.guion) expect(buscarModismos(linea.texto), linea.texto).toEqual([]);
       for (const serv of s.servicios) expect(esNeutro(serv.nombre), serv.nombre).toBe(true);
     }
+  });
+});
+
+describe("presencia digital actual y potencial", () => {
+  it("un negocio maduro tiene presencia 100 y ninguna mejora", () => {
+    const n = presencia(puntuar(base));
+    expect(n).toMatchObject({ sinDatos: false, actual: 100, potencial: 100, mejoras: [] });
+  });
+
+  it("sin web, sin reservas y con reseñas sin responder: sube con las 3 mejoras de la Fábrica", () => {
+    const n = presencia(puntuar({ ...base, web: null, reservasEnLinea: false, resenasSinResponder: 5 }));
+    if (n.sinDatos) throw new Error("debería tener datos");
+    expect(n.actual).toBe(25); // solo suman la valoración (10) y las reseñas (15)
+    expect(n.potencial).toBe(100);
+    expect(n.mejoras.map((m) => m.id)).toEqual(["sinWeb", "sinReservas", "resenasSinResponder"]);
+    expect(n.mejoras.map((m) => m.sube)).toEqual([30, 25, 20]);
+  });
+
+  it("la valoración baja no se promete: no es una mejora y el potencial no llega a 100", () => {
+    const n = presencia(puntuar({ ...base, valoracion: 3.8 }));
+    if (n.sinDatos) throw new Error("debería tener datos");
+    expect(n.actual).toBe(90);
+    expect(n.potencial).toBe(90);
+    expect(n.mejoras).toEqual([]);
+  });
+
+  it("lo que no se sabe no cuenta: se escala sobre los criterios con datos", () => {
+    const n = presencia(puntuar({ ...base, reservasEnLinea: null, resenasSinResponder: null, web: "https://propia.example", totalResenas: 10 }));
+    if (n.sinDatos) throw new Error("debería tener datos");
+    // Con datos: web (30), valoración (10) y reseñas (15) = 55. Pocas reseñas resta 15.
+    expect(n.actual).toBe(73);
+    expect(n.potencial).toBe(100);
+    expect(n.criteriosSinDatos).toEqual(["Reservas en línea", "Reseñas sin responder"]);
+  });
+
+  it("con muy pocos datos dice «sin datos» en lugar de inventar una nota", () => {
+    const n = presencia(puntuar({ ...base, reservasEnLinea: null, resenasSinResponder: null, valoracion: null }));
+    // Con datos solo web (30) y reseñas (15) = 45, por debajo del mínimo.
+    expect(n.sinDatos).toBe(true);
+  });
+
+  it("como mucho 3 mejoras y textos en español neutro", () => {
+    const n = presencia(puntuar({ ...base, web: "https://instagram.com/x", reservasEnLinea: false, resenasSinResponder: 3, totalResenas: 4 }));
+    if (n.sinDatos) throw new Error("debería tener datos");
+    expect(n.mejoras).toHaveLength(3);
+    for (const m of n.mejoras) expect(esNeutro(m.accion)).toBe(true);
+    expect(n.potencial).toBeLessThanOrEqual(100);
+    expect(n.potencial).toBeGreaterThan(n.actual);
   });
 });
