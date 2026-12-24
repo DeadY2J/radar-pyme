@@ -25,14 +25,17 @@ propia, con sus sectores, ciudades y firma. Las tarifas quedan sin rellenar a pr
 
 ## 2. Mantenimiento mensual
 
-[CUOTA_MENSUAL_USD] USD al mes. Incluye: alojamiento gestionado, actualizaciones de seguridad, adaptación a cambios
+[CUOTA_MENSUAL_USD] USD al mes. Incluye: alojamiento, base de datos, actualizaciones de seguridad, adaptación a cambios
 de la API de Google Places, cambios menores de configuración y soporte por correo.
+
+Alojamiento y base de datos, incluidos en la cuota:
+- Alojamiento: plan de pago apto para uso comercial (Vercel Pro, desde 20 USD al mes, o alternativa equivalente).
+- Base de datos: según la tarifa vigente del proveedor.
 
 ## 3. Costes de terceros (los paga el cliente, según la tarifa vigente del proveedor)
 
 - Google Places API (New): cobro por petición según el tipo de búsqueda y los campos pedidos. Fijar un tope de gasto
   en la consola de Google Cloud antes de empezar.
-- Supabase y Vercel: planes gratuitos al principio.
 
 ## Condiciones
 
